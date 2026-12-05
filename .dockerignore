@@ -1,0 +1,12 @@
+node_modules
+dist
+data
+.git
+.gitignore
+.env
+.env.*
+*.log
+*.db
+*.db-shm
+*.db-wal
+README.md
