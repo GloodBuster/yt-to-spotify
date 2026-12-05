@@ -45,11 +45,11 @@ export function BatchTrackView({
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [previewTrackId, setPreviewTrackId] = useState<string | null>(null);
 
-  // Auto-select all matched tracks that are NOT yet in targetPlaylist
+  // Auto-select matched tracks that are NOT yet in targetPlaylist AND not lowConfidence
   useEffect(() => {
     const next = new Set<number>();
     for (const item of items) {
-      if (!item.bestMatch) continue;
+      if (!item.bestMatch || item.bestMatch.lowConfidence) continue;
       const inTarget = targetPlaylist
         ? item.bestMatch.inPlaylists.some((p) => p.playlistId === targetPlaylist.id)
         : false;
@@ -326,6 +326,13 @@ export function BatchTrackView({
                   <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300/40 bg-emerald-400/20 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-100">
                     <Check className="h-3 w-3" />
                     Ya la tienes
+                  </span>
+                ) : track?.lowConfidence ? (
+                  <span
+                    title={`Buscamos "${item.extracted.artist}" pero Spotify devolvió "${track.artistText}". Puede que la original no esté en Spotify.`}
+                    className="rounded-full border border-amber-300/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-200"
+                  >
+                    ⚠ Revisar
                   </span>
                 ) : track ? (
                   <span className="rounded-full border border-sky-300/35 bg-sky-400/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-100">

@@ -32,6 +32,7 @@ export interface SpotifyTrackMatch {
   externalUrl: string;
   previewUrl: string | null;
   isLikelyTvSize: boolean;
+  lowConfidence?: boolean;
   inPlaylists: Array<{ playlistId: string; name: string }>;
 }
 
@@ -395,12 +396,41 @@ function scoreTrackCandidate(
   return score;
 }
 
-function mapSpotifyTrack(userId: string, raw: RawSpotifyTrack): SpotifyTrackMatch {
+function hasArtistOverlap(
+  raw: RawSpotifyTrack,
+  candidate: ExtractedTrackCandidate
+): boolean {
+  const wantArtist = candidate.artist.trim().toLowerCase();
+  if (!wantArtist) return true; // No artist constraint known
+
+  const spotifyArtists = (raw.artists ?? []).map((a) => a.name.toLowerCase()).join(' ');
+  const spotifyAlbum = (raw.album?.name ?? '').toLowerCase();
+  const haystack = `${spotifyArtists} ${spotifyAlbum}`;
+
+  if (haystack.includes(wantArtist)) return true;
+
+  // Also check tokens from candidate.artist and altSearchQuery (handles Romaji <-> Japanese)
+  const stopWords = new Set(['the', 'and', 'feat', 'ft', 'with', 'of', 'cv', 'ver', 'version']);
+  const tokens = `${wantArtist} ${(candidate.altSearchQuery ?? '').toLowerCase()}`
+    .split(/[^a-z0-9\u3040-\u30ff\u4e00-\u9faf]+/)
+    .filter((w) => w.length >= 2 && !stopWords.has(w))
+    .filter((w) => !candidate.title.toLowerCase().includes(w));
+
+  if (tokens.length === 0) return true;
+  return tokens.some((tok) => haystack.includes(tok));
+}
+
+function mapSpotifyTrack(
+  userId: string,
+  raw: RawSpotifyTrack,
+  candidate: ExtractedTrackCandidate
+): SpotifyTrackMatch {
   const artists = (raw.artists ?? []).map((a) => a.name);
   const artistText = artists.join(', ');
   const isLikelyTvSize =
     /\b(tv\s*size|tv\s*edit|short\s*ver)\b/i.test(raw.name) ||
     (raw.duration_ms > 0 && raw.duration_ms <= 102_000);
+  const lowConfidence = Boolean(candidate.artist.trim()) && !hasArtistOverlap(raw, candidate);
 
   return {
     id: raw.id,
@@ -414,6 +444,7 @@ function mapSpotifyTrack(userId: string, raw: RawSpotifyTrack): SpotifyTrackMatc
     externalUrl: raw.external_urls?.spotify ?? `https://open.spotify.com/track/${raw.id}`,
     previewUrl: raw.preview_url ?? null,
     isLikelyTvSize,
+    lowConfidence,
     inPlaylists: findPlaylistsContainingTrack(userId, raw.id, raw.name, artists[0] ?? ''),
   };
 }
@@ -460,7 +491,7 @@ export async function searchSpotifyForCandidate(
     )
     .slice(0, 6);
 
-  return ranked.map((raw) => mapSpotifyTrack(session.spotify_user_id, raw));
+  return ranked.map((raw) => mapSpotifyTrack(session.spotify_user_id, raw, candidate));
 }
 
 export async function addTracksToSpotifyPlaylist(

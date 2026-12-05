@@ -32,6 +32,7 @@ export interface SpotifyTrackMatch {
   externalUrl: string;
   previewUrl: string | null;
   isLikelyTvSize: boolean;
+  lowConfidence?: boolean;
   inPlaylists: Array<{ playlistId: string; name: string }>;
 }
 

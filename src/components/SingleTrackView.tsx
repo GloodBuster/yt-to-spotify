@@ -100,6 +100,18 @@ export function SingleTrackView({
         )}
       </div>
 
+      {/* Low-confidence warning when Spotify artist doesn't match expected artist */}
+      {track.lowConfidence && extractedArtist && (
+        <div className="mt-3 rounded-xl border border-amber-300/35 bg-amber-500/15 px-3.5 py-2 text-xs text-amber-100">
+          ⚠ <strong>Artista distinto:</strong> buscamos{' '}
+          <span className="font-mono text-white">
+            {extractedTitle} — {extractedArtist}
+          </span>
+          , pero Spotify devolvió <strong>{track.artistText}</strong>. Es posible que la versión
+          original no esté disponible en Spotify.
+        </div>
+      )}
+
       {/* Main Track Card */}
       <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="h-28 w-28 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#0c142d] shadow-lg">
